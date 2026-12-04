@@ -5,6 +5,7 @@
 ### Geändert
 - **Home Assistant 2026.12:** Die Buttons zum Umschalten zwischen Haus- und Flussansicht und die Pfeil-/Löschen-Buttons im Editor haben wieder ihre kompakte Größe. `ha-icon-button` wird inzwischen über `--ha-icon-button-size` skaliert; die bisherige Variable bleibt für ältere Versionen erhalten.
 - README: Installationsanleitung und Entwicklerhinweise werden im Home-Assistant-Marketplace ausgeblendet (dort gibt es den Installieren-Button), auf GitHub bleiben sie sichtbar.
+- **Live-Demo im echten Home-Assistant-Frontend:** Die [Demo-Seite](https://pfillip.github.io/very-custom-energy-house-card/) nutzt jetzt das offizielle Live-Demo-Embed von Home Assistant. Haus-, Fluss- und Balken-Karte laufen dort mit echtem Dashboard-Look, Theme und Sprachumschaltung gegen ein simuliertes Backend.
 
 ## v0.6.2
 

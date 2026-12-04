@@ -59,6 +59,7 @@
 - 🔢 **Key figures** – three slots with your own entities and names, or live self-sufficiency and self-consumption. Or none at all.
 - 🎨 **Fits your dashboard** – visual editor, custom colors for every consumer, adjustable label size, sections layout with free height, side-by-side layout on wide cards, English and German. Clicking anything opens its more-info dialog.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace / HACS (recommended)
@@ -78,6 +79,7 @@ Or by hand: HACS → ⋮ → **Custom repositories** → add `https://github.com
 3. Add it as a dashboard resource: **Settings → Dashboards → ⋮ → Resources**, URL `/local/very-custom-energy-house-card.js`, type *JavaScript module*.
 
 </details>
+<!-- ha-marketplace:exclude-end -->
 
 Both cards come in the same file – after installing you find **Very Custom Energy House Card** and **Very Custom Energy Bar Card** in the card picker.
 
@@ -262,6 +264,7 @@ The cards adapt to the space they get:
 - **Import and export (or charging and discharging) are swapped.** Turn on `grid_invert` or `battery_invert` – some meters report the opposite sign.
 - **An appliance does not show up.** It needs a sensor. Water heater and heating rods with `hide_inactive`, and the jacuzzi in the terraced motif, only appear while they draw more than `active_threshold`.
 
+<!-- ha-marketplace:exclude-start -->
 ## Development
 
 ```bash
@@ -272,6 +275,7 @@ npm run watch
 Serve the repository root (for example with `python3 -m http.server`) and open `/demo/` for the demo page, `/dev/` for the test page or `/dev/sizes.html` to compare card sizes.
 
 Releases are built by GitHub Actions: publish a release with a tag like `v0.7.0` and the workflow attaches `very-custom-energy-house-card.js`. The demo is published to GitHub Pages on every push to `main`.
+<!-- ha-marketplace:exclude-end -->
 
 ## License
 

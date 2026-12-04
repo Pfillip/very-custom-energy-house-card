@@ -158,6 +158,8 @@ export const cardStyles = css`
     display: flex;
     gap: 2px;
     margin-left: auto;
+    /* --ha-icon-button-size since ha-icon-button moved to ha-button; --mdc-… for older Home Assistant */
+    --ha-icon-button-size: 36px;
     --mdc-icon-button-size: 36px;
     --mdc-icon-size: 20px;
   }

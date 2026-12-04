@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.3
+
+### Geändert
+- **Home Assistant 2026.12:** Die Buttons zum Umschalten zwischen Haus- und Flussansicht und die Pfeil-/Löschen-Buttons im Editor haben wieder ihre kompakte Größe. `ha-icon-button` wird inzwischen über `--ha-icon-button-size` skaliert; die bisherige Variable bleibt für ältere Versionen erhalten.
+- README: Installationsanleitung und Entwicklerhinweise werden im Home-Assistant-Marketplace ausgeblendet (dort gibt es den Installieren-Button), auf GitHub bleiben sie sichtbar.
+
 ## v0.6.2
 
 ### Sicherheit

@@ -272,7 +272,7 @@ npm install
 npm run watch
 ```
 
-Serve the repository root (for example with `python3 -m http.server`) and open `/demo/` for the demo page, `/dev/` for the test page or `/dev/sizes.html` to compare card sizes.
+Serve the repository root (for example with `python3 -m http.server`) and open `/demo/` for the demo page – it runs the card in the official Home Assistant live-demo embed and needs internet access to `demo.home-assistant.io` – `/dev/` for an offline test page or `/dev/sizes.html` to compare card sizes.
 
 Releases are built by GitHub Actions: publish a release with a tag like `v0.7.0` and the workflow attaches `very-custom-energy-house-card.js`. The demo is published to GitHub Pages on every push to `main`.
 <!-- ha-marketplace:exclude-end -->

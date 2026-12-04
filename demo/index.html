@@ -52,31 +52,18 @@
   pre { margin: 0; padding: 0 16px 16px; overflow-x: auto; font: 12.5px/1.55 "Roboto Mono", ui-monospace, monospace; color: var(--secondary-text-color); }
   footer { font-size: 13px; color: var(--secondary-text-color); }
   footer a { color: inherit; }
-  .error { padding: 16px; border-radius: 12px; background: rgba(255, 166, 0, .15); }
+  .error { padding: 16px; border-radius: 12px; background: rgba(255, 166, 0, .15); grid-column: 1 / -1; }
+  ha-embed-card { display: block; }
+  /* the provider only holds the mocked backend; the cards sit in the grid below */
+  ha-embed-provider { display: contents; }
 </style>
-<script>
-  // Minimal stand-ins for Home Assistant's own elements, so the card renders outside HA.
-  customElements.define("ha-card", class extends HTMLElement {
-    connectedCallback() {
-      Object.assign(this.style, { background: "var(--card-background-color)",
-        borderRadius: "12px", border: "1px solid var(--divider-color)" });
-    }
-  });
-  customElements.define("ha-svg-icon", class extends HTMLElement {
-    set path(p) { this.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" style="display:block"><path fill="currentColor" d="${p}"/></svg>`; }
-  });
-  customElements.define("ha-icon-button", class extends HTMLElement {
-    set path(p) { this.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;margin:8px"><path fill="currentColor" d="${p}"/></svg>`; }
-    set label(l) { this.title = l; this.setAttribute("aria-label", l); this.setAttribute("role", "button"); this.tabIndex = 0; }
-  });
-</script>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
       <h1>Very Custom Energy House Card</h1>
-      <p>Live demo with simulated sensor values. Pick a time of day, switch the lights and the theme – the cards below are the real card, running outside Home Assistant.</p>
+      <p>Live demo in the real Home Assistant dashboard frontend, with simulated sensor values. Pick a time of day, switch the lights, the theme and the language.</p>
     </div>
     <nav class="links">
       <a class="primary" href="https://github.com/Pfillip/very-custom-energy-house-card#installation">Install via HACS</a>
@@ -136,19 +123,12 @@
   </details>
 
   <footer>
-    All values are simulated. Clicking a value opens the more-info dialog in Home Assistant; here it is logged to the console.
+    All values are simulated. The cards run in the official Home Assistant live-demo embed from <a href="https://demo.home-assistant.io/">demo.home-assistant.io</a>, which follows the current Home Assistant release. Dialogs like more-info do not open in the demo.
     Made for <a href="https://www.home-assistant.io/">Home Assistant</a>, installable with <a href="https://hacs.xyz/">HACS</a>.
   </footer>
 </div>
 
 <script type="module">
-  // On GitHub Pages the bundle sits next to this page; in the repository it lives in dist/.
-  try { await import("./very-custom-energy-house-card.js"); }
-  catch { await import("../dist/very-custom-energy-house-card.js").catch(() => {
-    document.getElementById("cards").innerHTML = '<p class="error">The card bundle was not found. Run <code>npm run build</code> first.</p>';
-  }); }
-
-  const P = (state, unit = "W", name) => ({ state: String(state), attributes: { unit_of_measurement: unit, device_class: "power", ...(name ? { friendly_name: name } : {}) } });
   // grid: + import / − export, battery: + discharge / − charge
   const SCENARIOS = {
     morning: { pv: 900, grid: 20235, bat: 2500, soc: 41, lights: false, ac: 0, wb: 0, hp: 1100, dlh: 21300, rod: 0, kitchen: 640, today: 0.6 },
@@ -188,56 +168,72 @@
     devices: { ...CONFIG.devices, water_heater: { ...CONFIG.devices.water_heater, hide_inactive: true },
       heating_rods: { ...CONFIG.devices.heating_rods, hide_inactive: true } },
   };
+  const BAR_CONFIG = { ...CONFIG, type: "custom:very-custom-energy-bar-card", title: "Consumption", view: undefined, show_chips: true };
 
-  function hass() {
+  // ---- entities of the mocked backend
+  const power = (id, watts, name) => ({ entity_id: id, state: String(watts),
+    attributes: { unit_of_measurement: "W", device_class: "power", state_class: "measurement", ...(name ? { friendly_name: name } : {}) } });
+  const light = (id, name, on, brightness = 255) => ({ entity_id: id, state: on ? "on" : "off",
+    attributes: { friendly_name: name, supported_color_modes: ["brightness"], color_mode: "brightness", brightness } });
+  function entities() {
     const s = SCENARIOS[state.scen];
-    const states = {
-      "sensor.pv_power": P(s.pv), "sensor.grid_power": P(s.grid), "sensor.battery_power": P(s.bat),
-      "sensor.battery_soc": { state: String(s.soc), attributes: { unit_of_measurement: "%", device_class: "battery" } },
-      "sensor.pv_energy_today": { state: String(s.today), attributes: { unit_of_measurement: "kWh" } },
-      "sensor.wallbox_power": P(s.wb), "sensor.heat_pump_power": P(s.hp), "sensor.air_conditioner_power": P(s.ac),
-      "sensor.water_heater_power": P(s.dlh), "sensor.jacuzzi_power": P(state.jacuzzi ? 2800 : 0), "sensor.heating_rod_power": P(s.rod),
-      "light.front_garden": { state: state.front ? "on" : "off", attributes: {} },
-      "light.back_garden": { state: state.garden ? "on" : "off", attributes: {} },
-      "light.indoor": { state: state.indoor ? "on" : "off", attributes: state.indoor ? { brightness: Math.round(state.brightness * 2.55) } : {} },
-      "sensor.front_garden_lighting_power": P(state.front ? 120 : 0),
-      "sensor.office_power": P(321), "sensor.kitchen_power": P(s.kitchen), "sensor.studio_power": P(269),
-    };
-    for (const [id, st] of Object.entries(states)) st.entity_id = id;
-    return { states, language: state.lang, locale: { language: state.lang }, themes: { darkMode: state.dark } };
+    return [
+      power("sensor.pv_power", s.pv, "Solar"), power("sensor.grid_power", s.grid, "Grid"), power("sensor.battery_power", s.bat, "Battery"),
+      { entity_id: "sensor.battery_soc", state: String(s.soc), attributes: { unit_of_measurement: "%", device_class: "battery", friendly_name: "Battery" } },
+      { entity_id: "sensor.pv_energy_today", state: String(s.today), attributes: { unit_of_measurement: "kWh", device_class: "energy", friendly_name: "Solar today" } },
+      power("sensor.wallbox_power", s.wb, "Wallbox"), power("sensor.heat_pump_power", s.hp, "Heat pump"),
+      power("sensor.air_conditioner_power", s.ac, "Air conditioner"), power("sensor.water_heater_power", s.dlh, "Water heater"),
+      power("sensor.jacuzzi_power", state.jacuzzi ? 2800 : 0, "Jacuzzi"), power("sensor.heating_rod_power", s.rod, "Heating rod"),
+      light("light.front_garden", "Front garden", state.front), light("light.back_garden", "Back garden", state.garden),
+      light("light.indoor", "Indoor lights", state.indoor, Math.round(state.brightness * 2.55)),
+      power("sensor.front_garden_lighting_power", state.front ? 120 : 0, "Front garden lighting"),
+      power("sensor.office_power", 321, "Office"), power("sensor.kitchen_power", s.kitchen, "Kitchen"), power("sensor.studio_power", 269, "Studio"),
+    ];
   }
 
-  await customElements.whenDefined("very-custom-energy-house-card");
-  const house = document.createElement("very-custom-energy-house-card");
-  const flow = document.createElement("very-custom-energy-house-card");
-  const bar = document.createElement("very-custom-energy-bar-card");
-  bar.setConfig({ ...CONFIG, type: "custom:very-custom-energy-bar-card", title: "Consumption", show_chips: true });
-  document.getElementById("fig-bar").prepend(bar);
-  house.setConfig(CONFIG);
-  flow.setConfig(FLOW_CONFIG);
-  document.getElementById("fig-house").prepend(house);
-  document.getElementById("fig-flow").prepend(flow);
+  // ---- page: provider with three cards. The elements read their script tags when they are set up,
+  // so they are built before the embed script loads.
+  const jsonTag = (data) => { const t = document.createElement("script"); t.type = "application/json"; t.textContent = JSON.stringify(data); return t; };
+  const provider = document.createElement("ha-embed-provider");
+  provider.setAttribute("color-scheme", "dark");
+  provider.append(jsonTag(entities()));
+  const cardsEl = document.getElementById("cards");
+  cardsEl.before(provider);
+  const embedCard = (config) => { const c = document.createElement("ha-embed-card"); c.append(jsonTag(config)); return c; };
+  const houseFig = document.getElementById("fig-house");
+  let house = embedCard(CONFIG);
+  houseFig.prepend(house);
+  document.getElementById("fig-flow").prepend(embedCard(FLOW_CONFIG));
+  document.getElementById("fig-bar").prepend(embedCard(BAR_CONFIG));
 
-  // Tiny YAML printer for the config shown below the cards.
+  // ---- the official embed first, then the card (on GitHub Pages next to this page, in the repository in dist/)
+  try {
+    await import("https://demo.home-assistant.io/embed.js");
+    try { await import("./very-custom-energy-house-card.js"); }
+    catch { await import("../dist/very-custom-energy-house-card.js"); }
+  } catch (err) {
+    cardsEl.insertAdjacentHTML("afterbegin", '<p class="error">The live demo could not be loaded. It needs <code>demo.home-assistant.io</code> and the card bundle (run <code>npm run build</code> when you open it from the repository).</p>');
+    throw err;
+  }
+  await customElements.whenDefined("ha-embed-provider");
+  await provider.updateComplete;
+
+  // ---- config shown below the cards
   const yaml = (v, ind = "") => Array.isArray(v)
     ? v.map((x) => `${ind}- ${yaml(x, ind + "  ").trimStart()}`).join("\n")
     : typeof v === "object" && v
       ? Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => typeof x === "object"
         ? `${ind}${k}:\n${yaml(x, ind + "  ")}` : `${ind}${k}: ${x}`).join("\n")
       : String(v);
-  document.getElementById("yaml").textContent = yaml(CONFIG);
+  const showYaml = () => (document.getElementById("yaml").textContent = yaml({ ...CONFIG, house_style: state.style }));
 
+  // ---- controls change the mocked entities; every card follows
   const press = (sel, attr, value) => document.querySelectorAll(`${sel} button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset[attr] === value));
   function apply() {
     document.documentElement.classList.toggle("light", !state.dark);
-    document.getElementById("t-front").setAttribute("aria-pressed", state.front);
-    document.getElementById("t-garden").setAttribute("aria-pressed", state.garden);
-    document.getElementById("t-indoor").setAttribute("aria-pressed", state.indoor);
-    document.getElementById("t-jacuzzi").setAttribute("aria-pressed", state.jacuzzi);
-    const h = hass();
-    house.hass = h;
-    flow.hass = h;
-    bar.hass = h;
+    for (const id of ["front", "garden", "indoor", "jacuzzi"]) document.getElementById(`t-${id}`).setAttribute("aria-pressed", state[id]);
+    const mocks = provider.hass.mockEntities;
+    for (const e of entities()) mocks[e.entity_id]?.update({ state: e.state, attributes: e.attributes });
   }
   document.getElementById("scenario").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -246,23 +242,27 @@
   });
   document.getElementById("theme").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    state.dark = b.dataset.t === "dark"; press("#theme", "t", b.dataset.t); apply();
+    state.dark = b.dataset.t === "dark"; press("#theme", "t", b.dataset.t);
+    provider.setAttribute("color-scheme", state.dark ? "dark" : "light"); apply();
   });
   document.getElementById("lang").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    state.lang = b.dataset.l; press("#lang", "l", state.lang); apply();
+    state.lang = b.dataset.l; press("#lang", "l", state.lang);
+    const h = provider.hass;
+    h.updateHass?.({ language: state.lang, selectedLanguage: state.lang, locale: { ...h.locale, language: state.lang } });
   });
-  document.getElementById("t-front").addEventListener("click", () => { state.front = !state.front; apply(); });
-  document.getElementById("t-garden").addEventListener("click", () => { state.garden = !state.garden; apply(); });
-  document.getElementById("t-indoor").addEventListener("click", () => { state.indoor = !state.indoor; apply(); });
-  document.getElementById("t-jacuzzi").addEventListener("click", () => { state.jacuzzi = !state.jacuzzi; apply(); });
+  for (const id of ["front", "garden", "indoor", "jacuzzi"]) {
+    document.getElementById(`t-${id}`).addEventListener("click", () => { state[id] = !state[id]; apply(); });
+  }
   document.getElementById("style").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     state.style = b.dataset.h; press("#style", "h", state.style);
-    house.setConfig({ ...CONFIG, house_style: state.style }); apply();
+    // a card reads its configuration once, so the house card is replaced
+    const next = embedCard({ ...CONFIG, house_style: state.style });
+    house.replaceWith(next); house = next; showYaml();
   });
   document.getElementById("brightness").addEventListener("input", (e) => { state.brightness = +e.target.value; state.indoor = true; apply(); });
-  window.addEventListener("hass-more-info", (e) => console.info("more-info:", e.detail.entityId));
+  showYaml();
   apply();
 </script>
 </body>

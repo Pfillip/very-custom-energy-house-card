@@ -1,8 +1,9 @@
 import de from "./languages/de.json";
 import en from "./languages/en.json";
+import pt from "./languages/pt.json";
 import type { HomeAssistant } from "../types";
 
-const LANGUAGES: Record<string, unknown> = { de, en };
+const LANGUAGES: Record<string, unknown> = { de, en, pt };
 
 export type Localizer = (key: string, vars?: Record<string, string>) => string;
 

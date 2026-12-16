@@ -57,7 +57,7 @@
 - 💡 **Lighting** – front garden, back garden and indoor lights. Windows glow dimmed to the light's brightness, bollards light the walkway and the garden.
 - 📊 **Consumption bar** – your consumers and the large appliances as one stacked bar; whatever is not covered shows up as *Untracked*. Also available as its own card.
 - 🔢 **Key figures** – three slots with your own entities and names, or live self-sufficiency and self-consumption. Or none at all.
-- 🎨 **Fits your dashboard** – visual editor, custom colors for every consumer, adjustable label size, sections layout with free height, side-by-side layout on wide cards, English and German. Clicking anything opens its more-info dialog.
+- 🎨 **Fits your dashboard** – visual editor, custom colors for every consumer, adjustable label size, sections layout with free height, side-by-side layout on wide cards, English, German and Brazilian Portuguese. Clicking anything opens its more-info dialog.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
